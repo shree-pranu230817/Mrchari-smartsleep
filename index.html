@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartSleep | Industrial Sleep Tracker</title>
+    <meta name="description" content="Track your sleep performance and receive precision bedtime and wake-up alerts with SmartSleep.">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Share+Tech+Mono&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Toast Container (global) -->
+    <div id="toast-container"></div>
+
+    <div id="app">
+        <!-- ===== SPLASH SCREEN ===== -->
+        <section id="screen-splash" class="screen active">
+            <div class="splash-content">
+                <div class="logo-container">
+                    <i data-lucide="moon" class="logo-icon"></i>
+                    <div class="pulse-line"></div>
+                </div>
+                <h1 class="app-name">Smart<span>Sleep</span></h1>
+                <p class="app-tagline">// PRECISION SLEEP MONITORING //</p>
+                <div class="loader">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== AUTH SCREEN ===== -->
+        <section id="screen-auth" class="screen">
+            <div class="auth-bg"></div>
+            <div class="auth-container">
+                <div class="logo-mini">
+                    <i data-lucide="moon"></i>
+                </div>
+                <h2 id="auth-title">SYSTEM LOGIN</h2>
+                <p id="auth-subtitle">// authenticate to continue //</p>
+
+                <div id="auth-error" class="hidden" style="color:#fca5a5; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); padding:10px 14px; border-radius:4px; margin-bottom:12px; font-size:0.85rem; font-family:'Share Tech Mono',monospace; letter-spacing:0.05em;"></div>
+
+                <form id="auth-form">
+                    <div class="input-group">
+                        <label for="email">// EMAIL ADDRESS</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="mail"></i>
+                            <input type="email" id="email" placeholder="operator@domain.com" required>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label for="password">// PASSKEY</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="lock"></i>
+                            <input type="password" id="password" placeholder="••••••••••" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary">Authenticate</button>
+                </form>
+
+                <p class="auth-toggle">No account? <span id="toggle-auth">Register Unit</span></p>
+            </div>
+        </section>
+
+        <!-- ===== MAIN DASHBOARD ===== -->
+        <main id="main-content" class="screen">
+            <!-- Header -->
+            <header class="app-header">
+                <button id="btn-back" class="btn-icon" title="Back">
+                    <i data-lucide="arrow-left"></i>
+                </button>
+                <h2 id="page-title">Dashboard</h2>
+                <button id="btn-logout" class="btn-icon" title="Logout">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </header>
+
+            <!-- Sub-screens -->
+            <div id="sub-screens">
+                <!-- ===== ADD SLEEP ENTRY PAGE ===== -->
+                <div id="screen-add-entry" class="sub-screen">
+
+                    <!-- Sleep Time -->
+                    <div class="card card-input">
+                        <div class="card-header">
+                            <i data-lucide="moon"></i>
+                            <span>SLEEP TIME</span>
+                        </div>
+                        <input type="time" id="sleep-time" value="22:30">
+                    </div>
+
+                    <!-- Wake Time -->
+                    <div class="card card-input">
+                        <div class="card-header">
+                            <i data-lucide="sun"></i>
+                            <span>WAKE TIME</span>
+                        </div>
+                        <input type="time" id="wake-time" value="06:30">
+                    </div>
+
+                    <!-- Quality -->
+                    <div class="card">
+                        <p class="card-title">// Sleep Quality Index</p>
+                        <div class="quality-selector">
+                            <button class="quality-btn active" data-quality="great" data-score="100">
+                                <span class="emoji">😊</span>
+                                <span class="label">GREAT</span>
+                            </button>
+                            <button class="quality-btn" data-quality="okay" data-score="70">
+                                <span class="emoji">😐</span>
+                                <span class="label">OKAY</span>
+                            </button>
+                            <button class="quality-btn" data-quality="tired" data-score="40">
+                                <span class="emoji">😴</span>
+                                <span class="label">TIRED</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Duration Display -->
+                    <div class="card duration-card">
+                        <p class="duration-label">// TOTAL SLEEP DURATION</p>
+                        <h2 id="total-duration">8h</h2>
+                        <p id="compliment-text">Initializing assessment...</p>
+                    </div>
+
+                    <!-- Notification Panel -->
+                    <div class="notif-panel">
+                        <p class="notif-panel-title">
+                            <i data-lucide="bell"></i>
+                            Alert Schedule
+                        </p>
+                        <div class="notif-grid">
+                            <div class="notif-chip bedtime">
+                                <i data-lucide="moon"></i>
+                                <span>Bedtime · <span class="time-label">10:00 PM</span></span>
+                            </div>
+                            <div class="notif-chip bedtime">
+                                <i data-lucide="moon"></i>
+                                <span>Bedtime · <span class="time-label">11:00 PM</span></span>
+                            </div>
+                            <div class="notif-chip wakeup">
+                                <i data-lucide="sun"></i>
+                                <span>Wake-Up · <span class="time-label">05:00 AM</span></span>
+                            </div>
+                            <div class="notif-chip wakeup">
+                                <i data-lucide="sun"></i>
+                                <span>Wake-Up · <span class="time-label">06:00 AM</span></span>
+                            </div>
+                        </div>
+                        <button id="btn-enable-notif">
+                            <i data-lucide="bell"></i>
+                            Activate Reminders
+                        </button>
+                    </div>
+
+                    <button id="btn-save" class="btn-save">
+                        ⬡ LOG SLEEP ENTRY
+                    </button>
+
+                    <div class="navigation-links">
+                        <button class="link-btn" id="go-to-report">⟶ Weekly Report</button>
+                        <button class="link-btn" id="go-to-tips">⟶ Sleep Tips</button>
+                    </div>
+                </div>
+
+                <!-- ===== WEEKLY REPORT PAGE ===== -->
+                <div id="screen-report" class="sub-screen hidden">
+                    <div class="card score-card">
+                        <div class="score-header">
+                            <i data-lucide="award" class="icon-gold"></i>
+                            <span>SLEEP SCORE</span>
+                        </div>
+                        <div id="score-value">85</div>
+                        <p id="score-text">GOOD</p>
+                    </div>
+
+                    <div class="card chart-card">
+                        <p class="card-title">// Sleep Hours — Last 7 Cycles</p>
+                        <div class="chart-container">
+                            <canvas id="sleepChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="stats-row">
+                        <div class="card stat-card">
+                            <div class="stat-header">
+                                <i data-lucide="trending-up"></i>
+                                <span>AVG SLEEP</span>
+                            </div>
+                            <h2 id="avg-sleep">7.4h</h2>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-header">
+                                <i data-lucide="award"></i>
+                                <span>BEST NIGHT</span>
+                            </div>
+                            <h2 id="best-night">8.0h</h2>
+                        </div>
+                    </div>
+
+                    <div class="card insights-card">
+                        <p class="card-title">// System Insights</p>
+                        <div class="insight-content">
+                            <span class="emoji">💪</span>
+                            <p id="insight-text">You're doing well! Try to add 30 more minutes to reach optimal sleep duration.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== SLEEP TIPS PAGE ===== -->
+                <div id="screen-tips" class="sub-screen hidden">
+                    <div class="tips-list">
+                        <!-- Tips injected by JS -->
+                    </div>
+                    <div class="footer-tip">
+                        <p>// Quality sleep is mission-critical for physical health, mental performance, and longevity.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
